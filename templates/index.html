@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Plant Age Predictor</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    img { max-width: 100%; }
+    #preview { width: 100%; max-height: 400px; }
+  </style>
+</head>
+<body>
+  <h1>Upload or Take Photo</h1>
+  <input type="file" id="file-input" accept="image/*" capture="camera">
+  <br><br>
+  <div>
+    <img id="preview">
+  </div>
+  <br>
+  <button id="crop-btn">Crop & Upload</button>
+
+  {% if prediction %}
+    <h2>Predicted Day: {{ prediction }}</h2>
+  {% endif %}
+
+  <form id="upload-form" method="post" enctype="multipart/form-data" style="display:none;">
+    <input type="hidden" name="file" id="cropped-image">
+  </form>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+  <script>
+    let cropper;
+    const fileInput = document.getElementById('file-input');
+    const preview = document.getElementById('preview');
+    const cropBtn = document.getElementById('crop-btn');
+    const uploadForm = document.getElementById('upload-form');
+    const croppedInput = document.getElementById('cropped-image');
+
+    fileInput.addEventListener('change', (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        preview.src = reader.result;
+        if (cropper) cropper.destroy();
+        cropper = new Cropper(preview, {
+          aspectRatio: 1,
+          viewMode: 1
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+
+    cropBtn.addEventListener('click', () => {
+      if (!cropper) return alert("Please select an image first.");
+      cropper.getCroppedCanvas().toBlob((blob) => {
+        const formData = new FormData();
+        formData.append('file', blob, 'cropped.jpg');
+
+        fetch('/', {
+          method: 'POST',
+          body: formData
+        })
+        .then(res => res.text())
+        .then(html => document.body.innerHTML = html)
+        .catch(err => alert(err));
+      }, 'image/jpeg');
+    });
+  </script>
+</body>
+</html>
